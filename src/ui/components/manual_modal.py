@@ -131,6 +131,12 @@ class ManualModal(ctk.CTkToplevel):
             "• Notificaciones Nativas: Al detectar una MAC desconocida, Windows lanza un aviso emergente Toast con la IP, MAC y fabricante del dispositivo.\n"
             "• Operación en Segundo Plano: Al pulsar el botón 'X' o 'Minimizar a Bandeja', la app se oculta junto al reloj de Windows manteniendo la vigilancia activa. Haz doble clic en el icono para abrir."
         ),
+        (
+            "7. Test de Velocidad Integrado (Antes / Después)",
+            "• Flujo recomendado: Pulsa '⚡ Velocidad' en la barra superior y ejecuta '▶ Medir ANTES' para registrar tu línea base (Ping, Descarga y Subida).\n"
+            "• Diagnóstico tras aislar: Aísla el dispositivo sospechoso en la tabla principal, vuelve a '⚡ Velocidad' y pulsa '▶ Medir DESPUÉS' para ver la gráfica comparativa y el porcentaje real de mejora.\n"
+            "• Privacidad (DSGVO): Las pruebas se ejecutan únicamente bajo demanda contra Cloudflare Edge y los resultados viven solo en memoria durante tu sesión."
+        ),
     ]
 
     def __init__(self, parent, seccion_inicial: int = 0):

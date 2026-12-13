@@ -35,6 +35,10 @@ Desarrollada en Python con **CustomTkinter** y **Scapy** bajo arquitectura Clean
   * Escucha pasiva en Capa 2 (0 sobrecarga de red / 0 bytes inyectados) que detecta en tiempo real cuando cualquier dispositivo nuevo o intruso se conecta y emite anuncios ARP (RFC 5227).
   * Notificaciones emergentes nativas de Windows (Toast / Balloon) con IP, MAC y fabricante detectado.
   * Operación silenciosa en segundo plano junto al reloj del sistema con menú contextual (`Mostrar`, `Modo Centinela`, `Escanear`, `Restaurar Todo`, `Salir`).
+* **⚡ Test de Velocidad Integrado (Antes / Después):**
+  * Accesible desde el botón `⚡ Velocidad` en la barra superior (`HeaderBar`) con **0 dependencias externas** (biblioteca estándar de Python contra Cloudflare Edge).
+  * **Velocímetro semicircular dinámico en vivo** y **gráfico comparativo de barras** nativos en `tk.Canvas` con soporte automático para Modo Claro / Oscuro.
+  * Permite medir la línea base (**ANTES**), aislar un dispositivo sospechoso y volver a medir (**DESPUÉS**) mostrando deltas absolutos, porcentaje de mejora y veredicto. Persistencia estrictamente en memoria de sesión (DSGVO).
 * **Aislamiento Controlado en Capa 2:**
   * Desasociación selectiva de dispositivos no autorizados mediante forjado ARP (`op=2`).
   * Protección anti-autoaislamiento: el Gateway y la máquina del operador están blindados contra bloqueos accidentales.
@@ -117,11 +121,16 @@ Ejecuta con privilegios de superusuario:
 sudo python -m src.main
 ```
 
+### ⚡ Flujo Rápido del Test de Velocidad (Antes / Después):
+1. Pulsa **`⚡ Velocidad`** en la barra superior y ejecuta **`▶ Medir ANTES`** para registrar tu línea base (Ping, Descarga y Subida).
+2. Aísla en la tabla principal el dispositivo sospechoso o que satura tu ancho de banda.
+3. Vuelve a **`⚡ Velocidad`** y pulsa **`▶ Medir DESPUÉS`** para ver el velocímetro en vivo, la gráfica comparativa de barras y el porcentaje real de mejora.
+
 ---
 
 ## 🧪 Ejecución de Pruebas Unitarias
 
-Para validar la integridad de los modelos, el motor de red, la resolución OUI, el modal y el footer:
+Para validar la integridad de los modelos, el motor de red, la resolución OUI, el test de velocidad, el centinela, el modal y el footer:
 ```bash
 python -m unittest discover tests
 ```
@@ -138,29 +147,32 @@ RedLocalBlock/
 │   │   ├── network_engine.py       # Creación e inyección de paquetes Scapy (ARP/Ether)
 │   │   ├── system_detector.py      # Detección multiplataforma de Gateway, IP y MAC local
 │   │   └── permissions.py          # Chequeo preventivo de privilegios Administrador/Root
-│   ├── models/                     # Entidades y máquina de estados del dispositivo
-│   │   └── device.py               # Modelo DispositivoRed y nombres amigables
-│   ├── services/                   # Servicios de red, alias y resolución OUI
+│   ├── models/                     # Entidades y máquina de estados
+│   │   ├── device.py               # Modelo DispositivoRed y nombres amigables
+│   │   └── speedtest_result.py     # Modelos de medición y comparativa Antes / Después
+│   ├── services/                   # Servicios de red, velocidad, alias y resolución OUI
 │   │   ├── scan_service.py         # Escaneo concurrente de subred /24 con progreso
 │   │   ├── sentinel_service.py     # Escucha pasiva en Capa 2 y detección de intrusos (RFC 5227)
 │   │   ├── isolation_service.py    # Ciclo de vida de aislamiento y restauración atómica
+│   │   ├── speedtest_service.py    # Test de velocidad asíncrono (stdlib + Cloudflare Edge)
 │   │   ├── oui_service.py          # Identificador de fabricante a partir de MAC OUI
 │   │   └── alias_service.py        # Persistencia local de nombres y apodos en JSON
 │   ├── ui/                         # CustomTkinter GUI, tema y componentes
 │   │   ├── app.py                  # Ventana principal, layout maestro y despachador
 │   │   ├── theme.py                # Paleta de colores WCAG (Dark/Light mode)
 │   │   └── components/             # Widgets modulares reutilizables
-│   │       ├── header_bar.py       # Indicadores de interfaz, Gateway, IP y botón Manual
+│   │       ├── header_bar.py       # Indicadores compactos de red y botones Velocidad / Manual
 │   │       ├── device_table.py     # Tabla interactiva con búsqueda en vivo y badges
 │   │       ├── control_panel.py    # Botones Escanear, Aislar, Restaurar y Renombrar
 │   │       ├── log_console.py      # Consola de auditoría con marcas de tiempo
 │   │       ├── status_bar.py       # Métricas de red y selector dinámico de tema
 │   │       ├── manual_modal.py     # Manual de usuario interactivo desplegable (08-popups)
+│   │       ├── speedtest_modal.py  # Modal gráfico con velocímetro en vivo y barras Antes/Después
 │   │       ├── footer.py           # Pie de página estándar con créditos ECUADOR-IT (02d-el-footer)
 │   │       └── tray_manager.py     # Integración System Tray y notificaciones nativas Windows
 │   └── utils/                      # Utilidades transversales
 │       └── logger.py               # Logger thread-safe conectado a Queue de la UI
-├── tests/                          # Batería de 25 pruebas unitarias
+├── tests/                          # Batería de 33 pruebas unitarias
 │   ├── test_device_model.py        # Pruebas de máquina de estados y nombres amigables
 │   ├── test_footer.py              # Pruebas del componente AppFooter
 │   ├── test_manual_modal.py        # Pruebas de secciones del manual desplegable
@@ -168,6 +180,7 @@ RedLocalBlock/
 │   ├── test_oui_service.py         # Pruebas de resolución OUI de fabricantes
 │   ├── test_permissions.py         # Pruebas de detección de permisos del sistema
 │   ├── test_sentinel_service.py    # Pruebas de escucha pasiva e intercepción de intrusos
+│   ├── test_speedtest_service.py   # Pruebas del servicio, escala y comparativa de velocidad
 │   └── test_tray_manager.py        # Pruebas del gestor de bandeja y renderizado de icono
 ├── device_aliases.json             # Almacenamiento local persistente de nombres de dispositivos
 ├── Iniciar.bat                     # Lanzador 1-clic silencioso con auto-elevación UAC

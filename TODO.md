@@ -1,6 +1,6 @@
 # TODO: Lista de Tareas y Estado del Proyecto - RedLocalBlock 🛡️
 
-*Última Actualización: 2026-10-28*
+*Última Actualización: 2026-12-13*
 
 ---
 
@@ -52,6 +52,7 @@ El software incluye descubrimiento concurrente de subred `/24`, aislamiento segu
 - [x] Script automatizado de compilación a binario portable PyInstaller (`compilar_exe.bat`).
 - [x] **Modo Centinela (SentinelService):** Escucha pasiva en Capa 2 (ARP RFC 5227) con 0 sobrecarga de red y detección en tiempo real de nuevos dispositivos.
 - [x] **Bandeja del Sistema (TrayManager):** Icono interactivo en la bandeja de Windows con menú contextual, minimizado en segundo plano y notificaciones Toast nativas.
+- [x] **⚡ Test de Velocidad Integrado (Antes / Después):** Medición asíncrona bajo demanda (Ping, Jitter, Descarga y Subida) con 0 dependencias externas (`urllib` + Cloudflare Edge), velocímetro semicircular animado en vivo, gráfico comparativo de barras en `tk.Canvas` y persistencia estrictamente en memoria de sesión (DSGVO). Batería ampliada a 33 pruebas unitarias.
 
 ---
 

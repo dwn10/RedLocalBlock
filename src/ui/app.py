@@ -10,17 +10,20 @@ import customtkinter as ctk
 
 from src.core.system_detector import InfoRedLocal, SystemDetector
 from src.models.device import DispositivoRed, EstadoDispositivo
+from src.models.speedtest_result import ComparativaVelocidad
 from src.services.alias_service import AliasService
 from src.services.isolation_service import IsolationService
 from src.services.oui_service import OUIService
 from src.services.scan_service import ScanService
 from src.services.sentinel_service import SentinelService
+from src.services.speedtest_service import SpeedTestService
 from src.ui.components.control_panel import ControlPanel
 from src.ui.components.device_table import DeviceTable
 from src.ui.components.header_bar import HeaderBar
 from src.ui.components.log_console import LogConsole
 from src.ui.components.status_bar import StatusBar
 from src.ui.components.manual_modal import ManualModal
+from src.ui.components.speedtest_modal import SpeedTestModal
 from src.ui.components.footer import AppFooter
 from src.ui.components.tray_manager import TrayManager
 from src.ui.theme import COLORS, SPACING
@@ -91,6 +94,11 @@ class RedLocalBlockApp(ctk.CTk):
 
         self._dispositivos: Dict[str, DispositivoRed] = {}
 
+        # Servicio de Test de Velocidad Integrado (Antes / Después) — solo en memoria de sesión
+        self.speedtest_service = SpeedTestService(logger=self.logger)
+        self.comparativa_velocidad = ComparativaVelocidad()
+        self._speedtest_modal: Optional[SpeedTestModal] = None
+
         # Construcción visual
         self._construir_layout()
 
@@ -104,7 +112,7 @@ class RedLocalBlockApp(ctk.CTk):
         self._inicializar_nodos_base()
 
     def _construir_layout(self):
-        # 1. Barra de cabecera con botón de Manual
+        # 1. Barra de cabecera con botón de Velocidad y Manual
         self.header = HeaderBar(
             self,
             ip_local=self.info_red.ip_local,
@@ -112,6 +120,7 @@ class RedLocalBlockApp(ctk.CTk):
             ip_gateway=self.info_red.ip_gateway,
             iface_nombre=self.info_red.nombre_interfaz,
             on_abrir_manual=self._abrir_manual_usuario,
+            on_abrir_speedtest=self._abrir_speedtest,
         )
         self.header.pack(fill="x", padx=SPACING["md"], pady=(SPACING["md"], SPACING["xs"]))
 
@@ -215,6 +224,7 @@ class RedLocalBlockApp(ctk.CTk):
         """Cierre definitivo: reconciliación total ARP y liberación de recursos."""
         def _terminar():
             self.logger.info("Cerrando RedLocalBlock: Reconciliando tablas de red y deteniendo Centinela...")
+            self.speedtest_service.cancelar()
             self.isolation_service.restaurar_todo()
             self.sentinel_service.detener()
             self.tray_manager.detener()
@@ -357,7 +367,30 @@ class RedLocalBlockApp(ctk.CTk):
         """Abre la ventana modal desplegable con el manual de usuario (Patrón 08-popups)."""
         ManualModal(self, seccion_inicial=seccion_inicial)
 
+    def _contar_aislados(self) -> int:
+        return sum(1 for d in self._dispositivos.values() if d.estado == EstadoDispositivo.AISLADO)
+
+    def _abrir_speedtest(self):
+        """Abre o enfoca la ventana modal del Test de Velocidad Integrado (Antes / Después)."""
+        if self._speedtest_modal is not None and self._speedtest_modal.winfo_exists():
+            self._speedtest_modal.lift()
+            self._speedtest_modal.focus_force()
+            return
+
+        def _al_cerrar_modal():
+            self._speedtest_modal = None
+
+        self._speedtest_modal = SpeedTestModal(
+            self,
+            speedtest_service=self.speedtest_service,
+            comparativa=self.comparativa_velocidad,
+            obtener_aislados_fn=self._contar_aislados,
+            on_cerrar=_al_cerrar_modal,
+        )
+
     def _al_cambiar_tema(self, modo: str):
         """Notificación de cambio de tema: refresca componentes dinámicos de la interfaz."""
         self.table.actualizar_dispositivos(list(self._dispositivos.values()))
+        if self._speedtest_modal is not None and self._speedtest_modal.winfo_exists():
+            self._speedtest_modal.refrescar_tema()
         self.logger.info(f"Tema de interfaz cambiado a {modo.upper()}.")

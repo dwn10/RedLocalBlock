@@ -34,6 +34,10 @@ Entwickelt in Python mit **CustomTkinter** und **Scapy** unter einer strikten Cl
   * Passives Abhören auf Schicht 2 (0 Netzwerk-Overhead / 0 übertragene Bytes), das in Echtzeit erkennt, wenn sich ein neues oder unbekanntes Gerät verbindet und ARP Announcements / Probes (RFC 5227) sendet.
   * Native Windows Toast- / Ballon-Benachrichtigungen mit IP, MAC-Adresse und erkanntem Hersteller.
   * Geräuschloser Hintergrundbetrieb neben der Systemuhr mit Kontextmenü (`Anzeigen`, `Sentinel-Modus`, `Jetzt scannen`, `Alles wiederherstellen`, `Beenden`).
+* **⚡ Integrierter Geschwindigkeitstest (Vorher / Nachher):**
+  * Direkt über die Schaltfläche `⚡ Velocidad` in der oberen Leiste (`HeaderBar`) erreichbar — mit **0 externen Abhängigkeiten** (Python-Standardbibliothek gegen Cloudflare Edge).
+  * Live-animierter **Halbkreis-Tachometer** und **Vorher-Nachher-Balkendiagramm** nativ in `tk.Canvas` (automatischer Hell-/Dunkelmodus).
+  * Ermöglicht das Messen der Basislinie (**VORHER**), das Isolieren eines Geräts und die Vergleichsmessung (**NACHHER**) inklusive prozentualer Veränderung und Fazit — ausschließlich im Sitzungsspeicher (DSGVO).
 * **Kontrollierte Schicht-2-Isolation:**
   * Selektive Trennung nicht autorisierter Geräte durch gezielte ARP-Antworten (`op=2`).
   * Schutz vor Selbstsperrung: Gateway und lokaler Host sind strikt gegen Isolierung geschützt.
@@ -116,11 +120,16 @@ Mit Superuser-Rechten starten:
 sudo python -m src.main
 ```
 
+### ⚡ Ablauf des Integrierten Geschwindigkeitstests (Vorher / Nachher):
+1. Klicke oben auf **`⚡ Velocidad`** und starte **`▶ Medir ANTES`**, um deine Basislinie (Ping, Download und Upload) zu erfassen.
+2. Isoliere in der Haupttabelle das verdächtige oder bandbreitenintensive Gerät.
+3. Öffne erneut **`⚡ Velocidad`** und starte **`▶ Medir DESPUÉS`**, um Live-Tachometer, Balkendiagramm und prozentuale Verbesserung zu sehen.
+
 ---
 
 ## 🧪 Automatisierte Unit-Tests
 
-Zur Validierung der Netzwerk-Engines, Gerätemodelle, OUI-Auflösung, Modale und System-Tray-Überwachung:
+Zur Validierung der Netzwerk-Engines, Gerätemodelle, OUI-Auflösung, des Geschwindigkeitstests, der Modale und der System-Tray-Überwachung:
 ```bash
 python -m unittest discover tests
 ```
@@ -138,28 +147,31 @@ RedLocalBlock/
 │   │   ├── system_detector.py      # Plattformunabhängige Gateway-, IP- und MAC-Erkennung
 │   │   └── permissions.py          # Vorbeugende Administrator-/Root-Prüfungen
 │   ├── models/                     # Entitätsmodelle und Lebenszyklus-Zustandsmaschine
-│   │   └── device.py               # DispositivoRed-Modell und Gerätenamenauflösung
-│   ├── services/                   # Netzwerkdienste, Aliase und OUI-Auflösung
+│   │   ├── device.py               # DispositivoRed-Modell und Gerätenamenauflösung
+│   │   └── speedtest_result.py     # Messwert- und Vorher-/Nachher-Vergleichsmodelle
+│   ├── services/                   # Netzwerk-, Geschwindigkeitstest-, Alias- und OUI-Dienste
 │   │   ├── scan_service.py         # Asynchroner /24 Subnetz-Scan mit Fortschritt
 │   │   ├── sentinel_service.py     # Passives Schicht-2-Sniffing & Eindringlingserkennung
 │   │   ├── isolation_service.py    # Isolationslebenszyklus und atomare ARP-Wiederherstellung
+│   │   ├── speedtest_service.py    # Asynchroner Geschwindigkeitstest (Stdlib + Cloudflare Edge)
 │   │   ├── oui_service.py          # Herstellererkennung über MAC-OUI-Präfixe
 │   │   └── alias_service.py        # Lokale persistente Namensspeicherung in JSON
 │   ├── ui/                         # CustomTkinter GUI, Farbsystem und Komponenten
 │   │   ├── app.py                  # Hauptfenster-Layout, Dispatcher und Ereignisschleife
 │   │   ├── theme.py                # WCAG 2.1 Farbpalette (Dark/Light Mode)
 │   │   └── components/             # Modulare Benutzeroberflächen-Komponenten
-│   │       ├── header_bar.py       # Schnittstellen-Indikatoren und Handbuch-Schaltfläche
+│   │       ├── header_bar.py       # Kompakte Netzwerk-Indikatoren und Speedtest-/Handbuch-Buttons
 │   │       ├── device_table.py     # Interaktive Tabelle mit Live-Suche und Status-Badges
 │   │       ├── control_panel.py    # Aktionsschaltflächen: Scannen, Isolieren, Tray usw.
 │   │       ├── log_console.py      # Echtzeit-Überwachungsprotokoll mit Zeitstempeln
 │   │       ├── status_bar.py       # Netzwerkmetriken, Theme-Schalter und Sentinel-Status
 │   │       ├── manual_modal.py     # Interaktives Akkordeon-Benutzerhandbuch-Popup
+│   │       ├── speedtest_modal.py  # Grafisches Modal mit Live-Tachometer & Balkendiagramm
 │   │       ├── footer.py           # Standard-Fußzeile mit ECUADOR-IT-Credits
 │   │       └── tray_manager.py     # System-Tray-Icon und native Windows-Toast-Meldungen
 │   └── utils/                      # Übergreifende Hilfsprogramme
 │       └── logger.py               # Threadsicherer Logger mit GUI-Queue
-├── tests/                          # Suite von 25 automatisierten Unit-Tests
+├── tests/                          # Suite von 33 automatisierten Unit-Tests
 │   ├── test_device_model.py        # Tests für Zustandsmaschine und Gerätenamen
 │   ├── test_footer.py              # Tests für die Fußzeilenkomponente
 │   ├── test_manual_modal.py        # Tests für die Handbuch-Akkordeons
@@ -167,6 +179,7 @@ RedLocalBlock/
 │   ├── test_oui_service.py         # Tests für die Herstellerauflösung
 │   ├── test_permissions.py         # Tests für die Berechtigungsprüfung
 │   ├── test_sentinel_service.py    # Tests für passives Sniffing und Alarme
+│   ├── test_speedtest_service.py   # Tests für Geschwindigkeitstest, Skala und Deltas
 │   └── test_tray_manager.py        # Tests für System-Tray und Icon-Generierung
 ├── device_aliases.json             # Lokale JSON-Speicherung für Gerätespitznamen
 ├── Iniciar.bat                     # Geräuschloser 1-Klick-Starter mit Auto-UAC
